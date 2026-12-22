@@ -10,65 +10,239 @@ jobs:
   post:
     runs-on: ubuntu-latest
     steps:
-      - name: Send daily promotion
+      - name: Create promotional graphic and post
         env:
           BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           CHAT_ID: "@addisfishgame"
         run: |
+          pip install pillow
+
           python - <<'PY'
-          import os, json, urllib.request, datetime
+          import os, json, urllib.request, uuid, datetime
+          from PIL import Image, ImageDraw, ImageFont
+
+          W = 1080
+          im = Image.new("RGB", (W, W), "#06152f")
+          d = ImageDraw.Draw(im)
+
+          bold = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+          def F(n):
+              return ImageFont.truetype(bold, n)
+
+          gold = "#ffc928"
+          white = "#ffffff"
+          blue = "#087ed0"
+
+          d.rounded_rectangle(
+              (20, 20, 1060, 1060),
+              radius=35, outline=gold, width=5
+          )
+
+          def center(txt, y, size, color):
+              f = F(size)
+              b = d.textbbox((0, 0), txt, font=f)
+              d.text(((W-b[2]+b[0])/2, y), txt, font=f, fill=color)
+
+          center("ADDIS FISH GAME", 48, 60, white)
+          center("& ACCESSORIES", 115, 48, gold)
+          center("8-PLAYER FISH GAME", 195, 48, gold)
+          center("MACHINES • SPARE PARTS • ACCESSORIES", 260, 23, white)
+
+          # Rectangular arcade table illustration
+          d.polygon(
+              [(120, 390), (960, 390), (1020, 730), (60, 730)],
+              fill="#14263e", outline=blue
+          )
+          d.polygon(
+              [(60, 730), (1020, 730), (990, 800), (90, 800)],
+              fill="#09101d", outline=blue
+          )
+
+          # Central fish-game screen
+          d.polygon(
+              [(250, 425), (830, 425), (880, 680), (200, 680)],
+              fill="#034c83", outline="#25caff"
+          )
+
+          fish = ["#ffca28", "#ff5555", "#30d5ff",
+                  "#68e77b", "#ff8de1", "#ffffff"]
+
+          for i, (x, y) in enumerate([
+              (350, 500), (500, 470), (660, 530),
+              (420, 610), (700, 615), (560, 570)
+          ]):
+              c = fish[i]
+              d.ellipse((x-30, y-15, x+30, y+15),
+                        fill=c, outline=white, width=2)
+              d.polygon(
+                  [(x-25,y), (x-48,y-17), (x-48,y+17)],
+                  fill=c
+              )
+              d.ellipse((x+12,y-6,x+18,y), fill="#06152f")
+
+          # Eight player stations:
+          # one joystick and exactly five buttons per station
+          stations = [
+              (280, 405), (540, 405), (800, 405),
+              (105, 570), (975, 570),
+              (280, 740), (540, 740), (800, 740)
+          ]
+          colors = ["#ff3434", "#ffd12d", "#20bfff",
+                    "#48dc70", "#ffffff"]
+
+          for x, y in stations:
+              d.rounded_rectangle(
+                  (x-58, y-30, x+58, y+30),
+                  radius=12, fill="#263b55",
+                  outline="#7bcfff", width=2
+              )
+              # Joystick
+              d.line((x-38,y-4,x-38,y-20),
+                     fill=white, width=5)
+              d.ellipse((x-49,y-35,x-27,y-13),
+                        fill="#ed3434", outline=white)
+              # Five buttons
+              for j, c in enumerate(colors):
+                  bx = x + 0 + (j % 3)*21
+                  by = y - 10 + (j // 3)*20
+                  d.ellipse((bx-7,by-7,bx+7,by+7),
+                            fill=c, outline="#111827")
+
+          d.rounded_rectangle(
+              (75, 850, 1005, 930),
+              radius=20, fill="#0b2c55", outline=gold, width=3
+          )
+          center("START OR UPGRADE YOUR ARCADE BUSINESS", 873, 25, white)
+
+          center("FISH GAME MACHINES & SPARE PARTS", 950, 25, "#29caff")
+
+          d.rounded_rectangle(
+              (65, 995, 1015, 1040),
+              radius=15, fill="#07101e", outline=gold, width=2
+          )
+          center("CALL / WHATSAPP: 0923288359", 1002, 25, gold)
+
+          im.save("promo.png")
 
           posts = [
-              """🐠 የFISH GAME ቢዝነስዎን ዛሬውኑ ይጀምሩ!
+              """🐠 START YOUR FISH GAME BUSINESS!
 
-          ባለ 8 እና 10 ተጫዋች Fish Game ማሽኖች እና መለዋወጫዎች።
+          Addis Fish Game and Accessories supplies Fish Game machines,
+          spare parts and arcade accessories.
+
+          🎮 8-player and 10-player machine options
+          🕹️ Joysticks and colorful player buttons
+          🔌 Game boards, wiring and control systems
+          💾 SSDs and other machine accessories
+          🧰 Replacement parts and components
+
+          Whether you are starting a new arcade business or upgrading
+          an existing setup, contact us for current stock, specifications
+          and pricing. Tell us what machine you have and what you need.
+
+          📞 CALL / WHATSAPP: 0923288359
+          📲 TELEGRAM: @addisfishgame""",
+
+              """🔧 FISH GAME SPARE PARTS & ACCESSORIES
+
+          Looking for reliable replacement components for your Fish Game?
+
+          We supply different categories of arcade accessories:
+
+          • Joysticks and player buttons
+          • Game boards and control systems
+          • Wiring harnesses and connectors
+          • SSDs and machine accessories
+          • Replacement parts for Fish Game tables
+
+          Send us a photo of the part or your machine model so we can
+          help check compatibility and availability.
+
+          Contact Addis Fish Game and Accessories for details and prices.
 
           📞 0923288359
           📲 @addisfishgame""",
 
-              """🎮 FISH GAME MACHINES & ACCESSORIES
+              """🎮 READY TO START AN ARCADE BUSINESS?
 
-          Start or upgrade your arcade business with Fish Game machines and spare parts.
+          A Fish Game setup needs more than just a machine.
+          Consider your available space, number of players, screen size,
+          control layout, spare parts and operating costs before buying.
 
-          📞 0923288359
-          📲 @addisfishgame""",
+          Addis Fish Game and Accessories can help you explore:
 
-              """🔧 FISH GAME SPARE PARTS
+          🐠 8-player and 10-player Fish Game machines
+          🕹️ Joysticks and buttons
+          🔌 Boards and wiring accessories
+          🧰 Spare parts and replacement components
 
-          Need joysticks, buttons, boards or wiring accessories?
-          Contact us to check availability.
+          Ask us for current specifications, stock and prices.
 
           📞 0923288359
           📲 @addisfishgame""",
 
               """🇪🇹 ADDIS FISH GAME AND ACCESSORIES
 
-          የFish Game ማሽኖችና መለዋወጫዎች።
-          ለዋጋና ለተጨማሪ መረጃ ያነጋግሩን።
+          የFish Game ማሽኖችን እና መለዋወጫዎችን ይፈልጋሉ?
+
+          ለአዲስ የArcade ቢዝነስ ለመጀመር ወይም ያለዎትን
+          ማሽን ለማሻሻል ያነጋግሩን።
+
+          🎮 ባለ 8 እና 10 ተጫዋች Fish Game
+          🕹️ Joystick እና Buttons
+          🔌 Boards እና Wiring
+          🧰 Spare Parts እና Accessories
+
+          ስለ ዋጋ፣ የእቃ አቅርቦት እና ዝርዝር መረጃ ይጠይቁን።
 
           📞 0923288359
           📲 @addisfishgame"""
           ]
 
-          message = posts[datetime.date.today().toordinal() % len(posts)]
+          caption = posts[
+              datetime.date.today().toordinal() % len(posts)
+          ]
 
-          data = json.dumps({
-              "chat_id": os.environ["CHAT_ID"],
-              "text": message
-          }).encode()
+          boundary = "----FishGame" + uuid.uuid4().hex
+          body = []
+
+          def field(name, value):
+              body.append(
+                  f"--{boundary}\r\n"
+                  f'Content-Disposition: form-data; name="{name}"\r\n\r\n'
+                  f"{value}\r\n".encode()
+              )
+
+          field("chat_id", os.environ["CHAT_ID"])
+          field("caption", caption)
+
+          body.append(
+              f"--{boundary}\r\n"
+              'Content-Disposition: form-data; name="photo"; filename="promo.png"\r\n'
+              "Content-Type: image/png\r\n\r\n".encode()
+          )
+
+          with open("promo.png", "rb") as f:
+              body.append(f.read())
+
+          body.append(f"\r\n--{boundary}--\r\n".encode())
 
           req = urllib.request.Request(
               "https://api.telegram.org/bot" +
-              os.environ["BOT_TOKEN"] + "/sendMessage",
-              data=data,
-              headers={"Content-Type": "application/json"}
+              os.environ["BOT_TOKEN"] + "/sendPhoto",
+              data=b"".join(body),
+              headers={
+                  "Content-Type":
+                  "multipart/form-data; boundary=" + boundary
+              }
           )
 
-          with urllib.request.urlopen(req) as response:
+          with urllib.request.urlopen(req, timeout=60) as response:
               result = json.loads(response.read())
 
-          if not result["ok"]:
+          if not result.get("ok"):
               raise Exception(result)
 
-          print("Telegram message sent:", result["result"]["message_id"])
+          print("Photo and caption successfully posted:",
+                result["result"]["message_id"])
           PY
