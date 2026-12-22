@@ -1,0 +1,74 @@
+
+name: Daily Addis Fish Game Telegram Post
+
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send daily promotion
+        env:
+          BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          CHAT_ID: "@addisfishgame"
+        run: |
+          python - <<'PY'
+          import os, json, urllib.request, datetime
+
+          posts = [
+              """🐠 የFISH GAME ቢዝነስዎን ዛሬውኑ ይጀምሩ!
+
+          ባለ 8 እና 10 ተጫዋች Fish Game ማሽኖች እና መለዋወጫዎች።
+
+          📞 0923288359
+          📲 @addisfishgame""",
+
+              """🎮 FISH GAME MACHINES & ACCESSORIES
+
+          Start or upgrade your arcade business with Fish Game machines and spare parts.
+
+          📞 0923288359
+          📲 @addisfishgame""",
+
+              """🔧 FISH GAME SPARE PARTS
+
+          Need joysticks, buttons, boards or wiring accessories?
+          Contact us to check availability.
+
+          📞 0923288359
+          📲 @addisfishgame""",
+
+              """🇪🇹 ADDIS FISH GAME AND ACCESSORIES
+
+          የFish Game ማሽኖችና መለዋወጫዎች።
+          ለዋጋና ለተጨማሪ መረጃ ያነጋግሩን።
+
+          📞 0923288359
+          📲 @addisfishgame"""
+          ]
+
+          message = posts[datetime.date.today().toordinal() % len(posts)]
+
+          data = json.dumps({
+              "chat_id": os.environ["CHAT_ID"],
+              "text": message
+          }).encode()
+
+          req = urllib.request.Request(
+              "https://api.telegram.org/bot" +
+              os.environ["BOT_TOKEN"] + "/sendMessage",
+              data=data,
+              headers={"Content-Type": "application/json"}
+          )
+
+          with urllib.request.urlopen(req) as response:
+              result = json.loads(response.read())
+
+          if not result["ok"]:
+              raise Exception(result)
+
+          print("Telegram message sent:", result["result"]["message_id"])
+          PY
